@@ -1,0 +1,39 @@
+name: Daily FDE Digest
+
+# 触发时间都用 UTC，北京时间 = UTC + 8（中国没有夏令时）。
+# 目标“每天北京时间 09:00”对应 UTC 01:00，所以当前 cron 是 "0 1 * * *"。
+# 注意：需求中另写的 "0 23 * * *" 是北京时间 07:00，和“9:00”目标不一致；
+# 如果确实要 07:00，把下面的 cron 改成 "0 23 * * *" 即可。
+# 改完后提交到默认分支（通常是 main）；schedule 只在默认分支生效。
+# 例：北京时间 21:00 -> UTC 13:00 -> "0 13 * * *"。
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch: # 允许在 Actions 页面手动测试
+
+permissions:
+  contents: read # actions/checkout 需要读取仓库代码
+  models: read # 允许内置 GITHUB_TOKEN 调用 GitHub Models，无需个人 API Key
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: python -m pip install requests
+
+      - name: Generate and push digest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python main.py
